@@ -30,7 +30,10 @@ jobs:
           ./Build/Scripts/reenableInactiveWorkflows.sh \
             --report Build/inactive-workflows-report.md
 
+      # Commit even when the script failed: the commit keeps this
+      # repository active, and the report names what could not be re-enabled.
       - name: Commit the report
+        if: ${{ !cancelled() }}
         run: |
           git config user.name "TYPO3 Documentation Team"
           git config user.email "documentation-automation@typo3.com"

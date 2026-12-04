@@ -45,12 +45,15 @@ for repo in $(gh repo list "$ORG" --limit 200 --no-archived --json name --jq '.[
         if [ "$DRY_RUN" -eq 1 ]; then
             echo "would re-enable: $repo $path"
             findings="${findings}* \`$repo\` — \`$path\` (not re-enabled, dry run)"$'\n'
-        elif gh api -X PUT "repos/$ORG/$repo/actions/workflows/$id/enable" --silent 2>/dev/null; then
+        elif error=$(gh api -X PUT "repos/$ORG/$repo/actions/workflows/$id/enable" --silent 2>&1); then
             echo "re-enabled: $repo $path"
             findings="${findings}* \`$repo\` — \`$path\`"$'\n'
         else
+            error=${error//$'\n'/ }
             echo "FAILED to re-enable: $repo $path" >&2
-            findings="${findings}* \`$repo\` — \`$path\` (could not be re-enabled, check the token)"$'\n'
+            echo "  $error" >&2
+            echo "::error title=Could not re-enable $repo $path::$error"
+            findings="${findings}* \`$repo\` — \`$path\` (could not be re-enabled: ${error})"$'\n'
             failures=1
         fi
     done <<< "$workflows"
